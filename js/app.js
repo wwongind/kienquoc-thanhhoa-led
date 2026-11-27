@@ -6,7 +6,13 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "wedding_led_stage_config_v1";
+  const STORAGE_KEY = "wedding_led_stage_config_v2";
+  const SCENE_LABELS = {
+    couple: "Tên đôi",
+    date: "Ngày cưới",
+    families: "Gia đình",
+    message: "Lời nhắn"
+  };
   const LAYOUT_MODES = [
     { id: "fullscreen", label: "Toàn màn" },
     { id: "stage-3", label: "3 màn sân khấu" },
@@ -36,8 +42,9 @@
     venue: "",
     autoCycle: true,
     showDateScene: true,
-    showFamiliesScene: false,
-    sceneDuration: 7,
+    showFamiliesScene: true,
+    showMessageScene: true,
+    sceneDuration: 6,
     density: 100,
     speed: 100,
     glow: 100,
@@ -85,6 +92,7 @@
         const s = params.get("scene");
         if (s === "date") base.showDateScene = true;
         if (s === "families") base.showFamiliesScene = true;
+        if (s === "message") base.showMessageScene = true;
       }
       if (params.get("pause") === "1") {
         base.autoCycle = false;
@@ -208,7 +216,7 @@
       ${ceremonyHtml}
       ${coupleNamesHtml}
       <div class="date-line">${esc(dt.dotted)}</div>
-      ${config.tagline ? `<p class="tagline">${esc(config.tagline)}</p>` : ""}
+      ${(!config.showMessageScene && config.tagline) ? `<p class="tagline">${esc(config.tagline)}</p>` : ""}
     `;
 
     const dateSceneHtml = `
@@ -229,32 +237,37 @@
 
     const familiesSceneHtml = `
       ${monogramHtml}
-      ${ceremonyHtml}
       <div class="families-grid">
         <div class="family-col">
           <div class="family-label">Nhà Trai</div>
           <div class="family-parent">${esc(config.groomFather)}</div>
           <div class="family-parent">${esc(config.groomMother)}</div>
-          <div class="family-child">${esc(config.groomName)}</div>
         </div>
-        <div class="families-divider"></div>
         <div class="family-col">
           <div class="family-label">Nhà Gái</div>
           <div class="family-parent">${esc(config.brideFather)}</div>
           <div class="family-parent">${esc(config.brideMother)}</div>
-          <div class="family-child">${esc(config.brideName)}</div>
         </div>
       </div>
       ${config.venue ? `<div class="families-venue">${esc(config.venue)}</div>` : ""}
+    `;
+
+    const heartPath = `<svg class="message-heart-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2 10.6 20C5.4 15.3 2 12.2 2 8.4 2 5.4 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.4 22 8.4c0 3.8-3.4 6.9-8.6 11.6L12 21.2Z" fill="currentColor"/></svg>`;
+    const messageSceneHtml = `
+      ${monogramHtml}
+      <p class="message-quote">${esc(config.tagline || "Từ khoảnh khắc này, mình có nhau.")}</p>
+      <div class="message-hearts" aria-hidden="true">${heartPath}${heartPath}${heartPath}</div>
     `;
 
     // Main screen scenes
     const mainCouple = document.querySelector('#mainLedScreen [data-scene="couple"]');
     const mainDate = document.querySelector('#mainLedScreen [data-scene="date"]');
     const mainFamilies = document.querySelector('#mainLedScreen [data-scene="families"]');
+    const mainMessage = document.querySelector('#mainLedScreen [data-scene="message"]');
     if (mainCouple) mainCouple.innerHTML = coupleSceneHtml;
     if (mainDate) mainDate.innerHTML = dateSceneHtml;
     if (mainFamilies) mainFamilies.innerHTML = familiesSceneHtml;
+    if (mainMessage) mainMessage.innerHTML = messageSceneHtml;
 
     // Flanking 9:16 side columns (for 3-screen stage simulator!)
     const leftCol = document.querySelector('.led-column-left [data-col-content="couple"]');
@@ -280,21 +293,51 @@
   }
 
   // ---- Active Scene Cycle Management ----
+  let sceneSwapTimer = null;
+
   function getEnabledScenes() {
     const list = ["couple"];
     if (config.showDateScene) list.push("date");
     if (config.showFamiliesScene) list.push("families");
+    if (config.showMessageScene) list.push("message");
     return list;
   }
 
-  function showSceneByIndex(idx) {
+  function updateSceneBadge(enabled) {
+    const badge = document.getElementById("hudSceneBadge");
+    if (!badge) return;
+    const key = enabled[activeSceneIdx] || "couple";
+    badge.textContent = `${activeSceneIdx + 1}/${enabled.length} · ${SCENE_LABELS[key] || ""}`;
+  }
+
+  function showSceneByIndex(idx, instant = false) {
     const enabled = getEnabledScenes();
     activeSceneIdx = ((idx % enabled.length) + enabled.length) % enabled.length;
     const targetName = enabled[activeSceneIdx];
-    document.querySelectorAll("#mainLedScreen .led-scene").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.scene === targetName);
-    });
+    const allScenes = Array.from(document.querySelectorAll("#mainLedScreen .led-scene"));
+    const currentActive = allScenes.find((el) => el.classList.contains("is-active"));
+
+    clearTimeout(sceneSwapTimer);
     sceneTimer = 0;
+    updateSceneBadge(enabled);
+
+    if (instant || !currentActive || currentActive.dataset.scene === targetName) {
+      allScenes.forEach((el) => {
+        el.classList.remove("is-leaving");
+        el.classList.toggle("is-active", el.dataset.scene === targetName);
+      });
+      return;
+    }
+
+    // Sequential cinematic blur-out -> brief breath -> blur-in (matching CineLove's wt-meteor-scene!)
+    currentActive.classList.remove("is-active");
+    currentActive.classList.add("is-leaving");
+    sceneSwapTimer = setTimeout(() => {
+      allScenes.forEach((el) => {
+        el.classList.remove("is-leaving");
+        el.classList.toggle("is-active", el.dataset.scene === targetName);
+      });
+    }, 520);
   }
 
   function nextScene() {
@@ -361,7 +404,7 @@
     }
 
     renderScenesHTML();
-    showSceneByIndex(activeSceneIdx);
+    showSceneByIndex(activeSceneIdx, true);
   }
 
   // ---- Toast Helper ----
@@ -561,6 +604,7 @@ ${bodyClone.innerHTML}
     setChk("chkAutoCycle", config.autoCycle);
     setChk("chkShowDate", config.showDateScene);
     setChk("chkShowFamilies", config.showFamiliesScene);
+    setChk("chkShowMessage", config.showMessageScene);
     setChk("chkPhotoBg", config.photoBgEnabled);
 
     setVal("rngSceneDur", config.sceneDuration);
@@ -664,6 +708,7 @@ ${bodyClone.innerHTML}
     bindChk("chkAutoCycle", "autoCycle");
     bindChk("chkShowDate", "showDateScene");
     bindChk("chkShowFamilies", "showFamiliesScene");
+    bindChk("chkShowMessage", "showMessageScene");
     bindChk("chkPhotoBg", "photoBgEnabled");
 
     // Sliders
@@ -831,12 +876,12 @@ ${bodyClone.innerHTML}
     bindControls();
     applyVisualState();
 
-    // Respect optional ?scene=date or ?scene=families query for instant preview
+    // Respect optional ?scene=date|families|message query for instant preview
     const qScene = new URLSearchParams(window.location.search).get("scene");
     if (qScene) {
       const enabled = getEnabledScenes();
       const idx = enabled.indexOf(qScene);
-      if (idx >= 0) showSceneByIndex(idx);
+      if (idx >= 0) showSceneByIndex(idx, true);
     }
 
     wakeHud();

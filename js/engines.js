@@ -238,26 +238,27 @@
           });
         }
 
-        // Dense shimmering micro-stars weighted toward top sky & curved bottom horizon arc
-        const count = Math.round((id === "fusionCosmic" ? 2350 : 2550) * d);
+        // Dense shimmering micro-stars forming CineLove's signature upper star canopy
+        // and luminous arched bottom horizon dome framing a crisp dark center stage
+        const count = Math.round((id === "fusionCosmic" ? 3100 : 3400) * d);
         for (let i = 0; i < count; i++) {
           const band = rand();
           let x = rand();
           let y;
-          if (band < 0.34) {
-            // Top stardust canopy
-            y = Math.pow(rand(), 1.95) * 0.31;
-          } else if (band < 0.86) {
-            // Curved luminous bottom horizon dome (peaks higher in center)
+          if (band < 0.40) {
+            // Top shimmering stardust canopy (dense along y = 0.0..0.33, sharpest ribbon near y=0.22..0.32)
+            y = Math.pow(rand(), 1.35) * 0.34;
+          } else if (band < 0.90) {
+            // Dramatic luminous curved bottom horizon dome peaking at center-bottom
             const dx = (x - 0.5) * 2;
-            const arcLift = Math.max(0, 1 - dx * dx * 0.85) * 0.16;
-            y = 1.0 - Math.pow(rand(), 1.85) * (0.29 + arcLift);
+            const arcLift = Math.max(0, 1 - dx * dx * 0.92) * 0.17;
+            y = 1.0 - Math.pow(rand(), 1.55) * (0.27 + arcLift);
           } else {
-            // Mid-sky sparse subtle stars
+            // Subtle stars across the dark central void
             y = rand();
           }
 
-          const isMicro = rand() < 0.72;
+          const isMicro = rand() < 0.78;
           const isHero = !isMicro && rand() > 0.945;
           const colorRoll = rand();
           let rgb = [226, 236, 255];
@@ -266,20 +267,20 @@
             else if (colorRoll > 0.38) rgb = [255, 212, 228]; // Soft rose-blush
             else rgb = [214, 228, 255]; // Icy sapphire
           } else {
-            if (colorRoll > 0.72) rgb = [180, 204, 255];
-            else if (colorRoll > 0.25) rgb = [235, 240, 255];
+            if (colorRoll > 0.68) rgb = [174, 200, 255];
+            else if (colorRoll > 0.22) rgb = [234, 240, 255];
             else rgb = [255, 255, 255];
           }
 
           this.stars.push({
             x,
             y,
-            r: isHero ? 1.55 + rand() * 1.35 : (isMicro ? 0.55 + rand() * 0.75 : 0.85 + rand() * 0.95),
-            baseAlpha: isHero ? 0.88 : (isMicro ? 0.18 + rand() * 0.62 : 0.32 + rand() * 0.62),
+            r: isHero ? 1.5 + rand() * 1.3 : (isMicro ? 0.52 + rand() * 0.72 : 0.85 + rand() * 0.9),
+            baseAlpha: isHero ? 0.9 : (isMicro ? 0.2 + rand() * 0.68 : 0.35 + rand() * 0.62),
             twinkleSpeed: 0.7 + rand() * 2.6,
             phase: rand() * Math.PI * 2,
-            driftX: (rand() - 0.5) * 0.0035,
-            driftY: (rand() - 0.5) * 0.0025,
+            driftX: (rand() - 0.5) * 0.003,
+            driftY: (rand() - 0.5) * 0.0022,
             hero: isHero,
             micro: isMicro,
             rgb
@@ -684,28 +685,30 @@
       ctx.globalCompositeOperation = "lighter";
 
       if (id === "meteor" || id === "fusionCosmic") {
-        // Luminous lower-center horizon star glow (exact CineLove signature!)
+        // Luminous lower-center horizon starlight pool (exact CineLove Sao Băng signature!)
         const pulse = 0.92 + 0.08 * Math.sin(t * 0.6);
-        const lowGlow = ctx.createRadialGradient(w * 0.5, h * 0.88, 0, w * 0.5, h * 0.88, w * 0.48);
+        const lowGlow = ctx.createRadialGradient(w * 0.5, h * 0.88, 0, w * 0.5, h * 0.88, w * 0.5);
         if (id === "fusionCosmic") {
-          lowGlow.addColorStop(0, `rgba(218, 206, 255, ${0.28 * gMul * pulse})`);
-          lowGlow.addColorStop(0.32, `rgba(128, 152, 232, ${0.18 * gMul * pulse})`);
-          lowGlow.addColorStop(0.68, `rgba(148, 86, 120, ${0.07 * gMul})`);
+          lowGlow.addColorStop(0, `rgba(226, 218, 255, ${0.38 * gMul * pulse})`);
+          lowGlow.addColorStop(0.28, `rgba(126, 152, 236, ${0.24 * gMul * pulse})`);
+          lowGlow.addColorStop(0.62, `rgba(148, 86, 120, ${0.09 * gMul})`);
           lowGlow.addColorStop(1, "rgba(0,0,0,0)");
         } else {
-          lowGlow.addColorStop(0, `rgba(190, 212, 255, ${0.32 * gMul * pulse})`);
-          lowGlow.addColorStop(0.35, `rgba(74, 108, 204, ${0.17 * gMul * pulse})`);
+          lowGlow.addColorStop(0, `rgba(218, 230, 255, ${0.44 * gMul * pulse})`);
+          lowGlow.addColorStop(0.32, `rgba(82, 118, 216, ${0.24 * gMul * pulse})`);
+          lowGlow.addColorStop(0.7, `rgba(38, 59, 112, ${0.1 * gMul})`);
           lowGlow.addColorStop(1, "rgba(0,0,0,0)");
         }
         ctx.fillStyle = lowGlow;
         ctx.fillRect(0, 0, w, h);
 
-        // Soft upper canopy glow
-        const topGlow = ctx.createLinearGradient(0, 0, 0, h * 0.34);
-        topGlow.addColorStop(0, `rgba(116, 148, 238, ${0.18 * gMul})`);
+        // Luminous horizontal star-canopy rim near upper third
+        const topGlow = ctx.createLinearGradient(0, 0, 0, h * 0.36);
+        topGlow.addColorStop(0, `rgba(104, 136, 224, ${0.14 * gMul})`);
+        topGlow.addColorStop(0.72, `rgba(148, 174, 245, ${0.18 * gMul})`);
         topGlow.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = topGlow;
-        ctx.fillRect(0, 0, w, h * 0.36);
+        ctx.fillRect(0, 0, w, h * 0.38);
       }
 
       if (id === "nightsky") {
