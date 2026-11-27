@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Màn Hình LED Đám Cưới — Kiến Quốc &amp; Thanh Hoa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Great+Vibes&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/stage.css" />
+</head>
+<body class="mode-fullscreen" data-theme="fusionCosmic" data-ink="light">
+  <!-- =========================================================
+       MAIN LED STAGE VIEWPORT
+       Supports:
+       - fullscreen (Auto-fit entire LED wall / TV / monitor)
+       - ratio-16-9 (Preview 16:9 stage)
+       - ratio-4-3  (Preview 4:3 stage)
+       - ratio-9-16 (Vertical side column LED 9:16)
+       - stage-3    (Main 16:9 + 2 flanking 9:16 LED columns)
+       ========================================================= -->
+  <main id="stageViewport" class="stage-viewport">
+    <!-- Subtle ballroom lighting ambience when in preview/3-screen simulator modes -->
+    <div class="ballroom-ambience" aria-hidden="true">
+      <div class="spotlight spotlight-left"></div>
+      <div class="spotlight spotlight-right"></div>
+      <div class="stage-truss stage-truss-left"></div>
+      <div class="stage-truss stage-truss-right"></div>
+      <div class="stage-footlights"></div>
+    </div>
+
+    <div id="screensRig" class="screens-rig">
+      <!-- LEFT SIDE COLUMN (visible only in 3-screen stage simulator) -->
+      <section class="led-screen led-column led-column-left" data-role="left" aria-label="Cột LED trái">
+        <canvas class="led-canvas"></canvas>
+        <div class="led-photo-layer"></div>
+        <div class="led-vignette"></div>
+        <div class="led-content-safe">
+          <div class="led-scene is-active" data-col-content="couple"></div>
+        </div>
+      </section>
+
+      <!-- MAIN LED SCREEN -->
+      <section id="mainLedScreen" class="led-screen led-main" data-role="main" aria-label="Màn hình LED chính">
+        <canvas class="led-canvas"></canvas>
+        <div class="led-photo-layer"></div>
+        <div class="led-vignette"></div>
+        <div class="led-content-safe">
+          <!-- Scene 1: Couple Title -->
+          <div class="led-scene scene-couple is-active" data-scene="couple"></div>
+          <!-- Scene 2: Solar & Lunar Date -->
+          <div class="led-scene scene-date" data-scene="date"></div>
+          <!-- Scene 3: Both Families -->
+          <div class="led-scene scene-families" data-scene="families"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDE COLUMN (visible only in 3-screen stage simulator) -->
+      <section class="led-screen led-column led-column-right" data-role="right" aria-label="Cột LED phải">
+        <canvas class="led-canvas"></canvas>
+        <div class="led-photo-layer"></div>
+        <div class="led-vignette"></div>
+        <div class="led-content-safe">
+          <div class="led-scene is-active" data-col-content="date"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       FLOATING HUD DOCK (Auto-hides after 2.8s of mouse idle)
+       ========================================================= -->
+  <nav id="hudDock" class="hud-dock" aria-label="Điều khiển nhanh sân khấu">
+    <div class="hud-group hud-themes" id="hudThemePills"></div>
+    <div class="hud-divider"></div>
+    <div class="hud-group hud-actions">
+      <button class="hud-btn" id="btnPrevScene" title="Cảnh trước (←)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="hud-btn" id="btnPlayPause" title="Tạm dừng / Tiếp tục chuyển cảnh (Space)">
+        <svg id="iconPause" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <svg id="iconPlay" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </button>
+      <button class="hud-btn" id="btnNextScene" title="Cảnh tiếp theo (→)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button class="hud-btn hud-btn-accent" id="btnBurst" title="Bùng nổ sao băng / kim tuyến (Phím B)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+        <span>Cao trào</span>
+      </button>
+      <button class="hud-btn" id="btnStageMode" title="Đổi bố cục màn hình (Phím M)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="10" height="16" rx="1.5"/><rect x="2" y="6" width="3" height="12" rx="1"/><rect x="19" y="6" width="3" height="12" rx="1"/></svg>
+        <span id="stageModeLabel">Toàn màn</span>
+      </button>
+      <button class="hud-btn" id="btnFullscreen" title="Toàn màn hình (Phím F)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <button class="hud-btn hud-btn-primary" id="btnOpenStudio" title="Tùy chỉnh nội dung & xuất file (Phím E)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Tùy chỉnh</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Subtle toast notification for actions -->
+  <div id="stageToast" class="stage-toast" role="status" aria-live="polite"></div>
+
+  <!-- =========================================================
+       STUDIO CUSTOMIZATION & EXPORT DRAWER
+       ========================================================= -->
+  <aside id="studioDrawer" class="studio-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-kicker">WEDDING LED STUDIO</div>
+        <h2 class="drawer-title">Tùy Chỉnh Phông Nền LED</h2>
+      </div>
+      <button class="drawer-close" id="btnCloseStudio" title="Đóng (Esc)">✕</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="tab-btn is-active" data-tab="themes">Mẫu LED</button>
+      <button class="tab-btn" data-tab="content">Nội dung</button>
+      <button class="tab-btn" data-tab="effects">Hiệu ứng</button>
+      <button class="tab-btn" data-tab="export">Trình chiếu</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB 1: THEMES & STAGE LAYOUT -->
+      <section class="tab-panel is-active" data-panel="themes">
+        <div class="section-label">Sáng tạo kết hợp (Độc quyền)</div>
+        <div class="theme-grid" id="fusionThemeGrid"></div>
+
+        <div class="section-label" style="margin-top:18px">6 Mẫu kinh điển (Phong cách CineLove)</div>
+        <div class="theme-grid" id="classicThemeGrid"></div>
+
+        <div class="section-label" style="margin-top:18px">Bố cục màn hình sân khấu</div>
+        <div class="layout-pills" id="layoutPills">
+          <button class="layout-pill is-active" data-layout="fullscreen">Toàn màn (Auto LED)</button>
+          <button class="layout-pill" data-layout="stage-3">3 màn (16:9 + 2 cột)</button>
+          <button class="layout-pill" data-layout="ratio-16-9">Một màn 16:9</button>
+          <button class="layout-pill" data-layout="ratio-4-3">Một màn 4:3</button>
+          <button class="layout-pill" data-layout="ratio-9-16">Cột dọc 9:16</button>
+        </div>
+
+        <div class="section-label" style="margin-top:18px">Kiểu hiển thị tên</div>
+        <div class="layout-pills" id="nameLayoutPills">
+          <button class="layout-pill is-active" data-namelayout="auto">Theo mẫu</button>
+          <button class="layout-pill" data-namelayout="inline">1 dòng ngang</button>
+          <button class="layout-pill" data-namelayout="stacked">3 dòng xếp tầng</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: CONTENT -->
+      <section class="tab-panel" data-panel="content">
+        <div class="form-row">
+          <label for="inpCeremony">Tiêu đề buổi lễ</label>
+          <input id="inpCeremony" type="text" placeholder="LỄ THÀNH HÔN" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="inpGroom">Tên Chú Rể</label>
+            <input id="inpGroom" type="text" placeholder="Kiến Quốc" />
+          </div>
+          <div class="form-row">
+            <label for="inpBride">Tên Cô Dâu</label>
+            <input id="inpBride" type="text" placeholder="Thanh Hoa" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="inpMonogram">Chữ lồng (Monogram)</label>
+            <input id="inpMonogram" type="text" maxlength="3" placeholder="QH" />
+          </div>
+          <div class="form-row">
+            <label for="selMonogramStyle">Kiểu Monogram</label>
+            <select id="selMonogramStyle">
+              <option value="auto">Tự động theo mẫu</option>
+              <option value="script">Chữ viết tay mềm mại</option>
+              <option value="serif">Chữ Serif cổ điển</option>
+              <option value="none">Ẩn chữ lồng</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="inpDate">Ngày cưới (Dương lịch)</label>
+            <input id="inpDate" type="date" />
+          </div>
+          <div class="form-row">
+            <label for="inpTime">Giờ đón khách / làm lễ</label>
+            <input id="inpTime" type="text" placeholder="11:00" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="inpLunar">Ngày Âm lịch (Tự động tính, có thể sửa)</label>
+          <input id="inpLunar" type="text" placeholder="Tức ngày 21 tháng 10 năm Bính Ngọ" />
+        </div>
+        <div class="form-row">
+          <label for="inpTagline">Câu chúc / Tagline</label>
+          <input id="inpTagline" type="text" placeholder="Từ khoảnh khắc này, mình có nhau." />
+        </div>
+
+        <div class="section-label" style="margin-top:16px">Thông tin Hai Gia Đình (Cảnh 3)</div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="inpGroomFather">Ông (Nhà Trai)</label>
+            <input id="inpGroomFather" type="text" placeholder="Ông Nguyễn Văn A" />
+          </div>
+          <div class="form-row">
+            <label for="inpGroomMother">Bà (Nhà Trai)</label>
+            <input id="inpGroomMother" type="text" placeholder="Bà Trần Thị B" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="inpBrideFather">Ông (Nhà Gái)</label>
+            <input id="inpBrideFather" type="text" placeholder="Ông Lê Văn C" />
+          </div>
+          <div class="form-row">
+            <label for="inpBrideMother">Bà (Nhà Gái)</label>
+            <input id="inpBrideMother" type="text" placeholder="Bà Phạm Thị D" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="inpVenue">Địa điểm (Tùy chọn, hiện ở cuối cảnh 3)</label>
+          <input id="inpVenue" type="text" placeholder="Để trống nếu không cần hiển thị" />
+        </div>
+      </section>
+
+      <!-- TAB 3: EFFECTS & SCENES -->
+      <section class="tab-panel" data-panel="effects">
+        <div class="section-label">Kịch bản chuyển cảnh</div>
+        <div class="toggle-list">
+          <label class="toggle-item">
+            <span>Tự động luân phiên các cảnh</span>
+            <input type="checkbox" id="chkAutoCycle" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Hiện Cảnh 2: Lịch Dương &amp; Âm lịch</span>
+            <input type="checkbox" id="chkShowDate" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Hiện Cảnh 3: Thông tin Hai Gia Đình</span>
+            <input type="checkbox" id="chkShowFamilies" checked />
+          </label>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head"><span>Thời lượng mỗi cảnh</span><strong id="valSceneDur">7s</strong></div>
+          <input type="range" id="rngSceneDur" min="4" max="20" step="1" value="7" />
+        </div>
+
+        <div class="section-label" style="margin-top:16px">Tinh chỉnh hiệu ứng trực tiếp</div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Mật độ sao / hạt ánh sáng</span><strong id="valDensity">100%</strong></div>
+          <input type="range" id="rngDensity" min="35" max="160" step="5" value="100" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Tốc độ chuyển động</span><strong id="valSpeed">100%</strong></div>
+          <input type="range" id="rngSpeed" min="30" max="180" step="10" value="100" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Độ rực rỡ ánh sáng (Glow)</span><strong id="valGlow">100%</strong></div>
+          <input type="range" id="rngGlow" min="40" max="150" step="10" value="100" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Vùng an toàn viền LED (Safe Margin)</span><strong id="valSafe">6%</strong></div>
+          <input type="range" id="rngSafe" min="2" max="16" step="1" value="6" />
+        </div>
+
+        <div class="section-label" style="margin-top:16px">Hòa trộn ảnh cưới nền mờ (Sáng tạo thêm)</div>
+        <div class="toggle-list">
+          <label class="toggle-item">
+            <span>Bật ảnh cưới mờ phía sau hiệu ứng</span>
+            <input type="checkbox" id="chkPhotoBg" />
+          </label>
+        </div>
+        <div class="photo-controls" id="photoControls">
+          <div class="photo-presets" id="localPhotoPresets" style="display:none">
+            <button class="mini-btn" data-photo="../Source/wedding-1.JPG">Ảnh cưới 1</button>
+            <button class="mini-btn" data-photo="../Source/wedding-2.JPG">Ảnh cưới 2</button>
+            <button class="mini-btn" data-photo="../Source/wedding-3.jpg">Ảnh cưới 3</button>
+            <button class="mini-btn" data-photo="../Source/wedding-4.JPG">Ảnh cưới 4</button>
+            <button class="mini-btn" data-photo="../Source/wedding-5.JPG">Ảnh cưới 5</button>
+            <button class="mini-btn" data-photo="../Source/landscape.JPG">Ảnh ngang</button>
+          </div>
+          <label class="file-pick-btn">
+            <span>Chọn ảnh cưới từ máy tính (chỉ chạy cục bộ)...</span>
+            <input type="file" id="inpCustomPhoto" accept="image/*" hidden />
+          </label>
+          <div class="slider-row">
+            <div class="slider-head"><span>Độ mờ hòa trộn ảnh</span><strong id="valPhotoOpacity">22%</strong></div>
+            <input type="range" id="rngPhotoOpacity" min="8" max="55" step="2" value="22" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PRESENTATION & EXPORT -->
+      <section class="tab-panel" data-panel="export">
+        <div class="export-card">
+          <h3>1. Trình chiếu trực tiếp (Chuẩn CineLove)</h3>
+          <p>Mở trang này trên máy tính kết nối màn hình LED nhà hàng hoặc Smart TV, bấm <strong>Toàn màn hình (F)</strong>. Chuột và thanh công cụ sẽ tự ẩn hoàn toàn sau 3 giây.</p>
+          <div class="export-btns">
+            <button class="action-btn action-btn-primary" id="btnEnterPresent">Bắt đầu Trình chiếu Toàn màn hình</button>
+            <button class="action-btn" id="btnCopyShareUrl">Sao chép Link mang cấu hình</button>
+          </div>
+        </div>
+
+        <div class="export-card">
+          <h3>2. Xuất 1 File HTML Độc Lập (Chạy Offline 100%)</h3>
+          <p>Khắc phục điểm yếu mạng Wi-Fi yếu tại nhà hàng: gói toàn bộ thiết kế, hiệu ứng và thông tin bạn vừa chỉnh vào <strong>1 file .html duy nhất</strong> để copy vào USB cắm thẳng vào máy kỹ thuật viên.</p>
+          <div class="export-btns">
+            <button class="action-btn action-btn-gold" id="btnExportHtml">Tải File HTML Trình Chiếu (.html)</button>
+          </div>
+        </div>
+
+        <div class="export-card">
+          <h3>3. Phím tắt cho Kỹ thuật viên / MC</h3>
+          <ul class="shortcut-list">
+            <li><kbd>1</kbd>–<kbd>9</kbd><span>Chuyển mượt giữa 9 mẫu LED</span></li>
+            <li><kbd>Space</kbd><span>Khóa / Tiếp tục chuyển cảnh tự động</span></li>
+            <li><kbd>←</kbd> <kbd>→</kbd><span>Chuyển nhanh Cảnh Tên / Ngày / Gia đình</span></li>
+            <li><kbd>B</kbd><span>Hiệu ứng Cao trào (Mưa sao băng / Kim tuyến)</span></li>
+            <li><kbd>M</kbd><span>Đổi bố cục (Toàn màn / 3 màn / 16:9 / 4:3 / 9:16)</span></li>
+            <li><kbd>F</kbd><span>Bật / Tắt Toàn màn hình</span></li>
+            <li><kbd>E</kbd><span>Mở / Đóng bảng tùy chỉnh</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="js/lunar.js"></script>
+  <script src="js/engines.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
